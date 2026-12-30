@@ -28,7 +28,8 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const uid = req.headers['x-uid'];
   const id = new URL(req.url, 'http://x').searchParams.get('id');
-  if (!UUID.test(uid || '') || (id && !UUID.test(id))) return res.status(400).json({ error: 'bad request' });
+  const ANON = '00000000-0000-0000-0000-000000000000';
+  if (!UUID.test(uid || '') || uid === ANON || (id && !UUID.test(id))) return res.status(400).json({ error: 'bad request' });
   try {
     const { sql, images } = await db();
     if (req.method === 'GET' && !id)
@@ -63,9 +64,21 @@ export default async function handler(req, res) {
       return res.json({ label, feedback });
     }
     if (req.method === 'DELETE') {
-      await images.deleteMany(id ? { _id: id, uid } : { uid });
-      if (id) await sql`DELETE FROM chats WHERE id=${id} AND uid=${uid}`;
-      else await sql`DELETE FROM chats WHERE uid=${uid}`;
+      // Izin latih aktif: data dilepas dari pengguna (anonim), bukan dihapus.
+      const allow = req.headers['x-train'] === '1';
+      const rows = id
+        ? await sql`SELECT id,train FROM chats WHERE id=${id} AND uid=${uid}`
+        : await sql`SELECT id,train FROM chats WHERE uid=${uid}`;
+      const keep = rows.filter(r => allow && r.train).map(r => r.id);
+      const drop = rows.filter(r => !(allow && r.train)).map(r => r.id);
+      if (keep.length) {
+        await images.updateMany({ _id: { $in: keep }, uid }, { $set: { uid: ANON } });
+        await sql`UPDATE chats SET uid=${ANON}, name=NULL WHERE id = ANY(${keep}::uuid[]) AND uid=${uid}`;
+      }
+      if (drop.length) {
+        await images.deleteMany({ _id: { $in: drop }, uid });
+        await sql`DELETE FROM chats WHERE id = ANY(${drop}::uuid[]) AND uid=${uid}`;
+      }
       return res.json({ ok: true });
     }
     res.status(405).end();

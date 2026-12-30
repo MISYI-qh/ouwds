@@ -1,11 +1,12 @@
 const $ = s => document.querySelector(s), ls = localStorage;
 const uid = ls.uid ||= crypto.randomUUID();
+const allow = () => ls.train !== '0';
 const T = {
- id:{pick:'Masukkan gambar',busy:'Memeriksa gambar…',ai:'Buatan AI',real:'Bukan buatan AI',none:'AI belum terpasang',ask:'Menurut kamu, gambar ini apa?',right:'Benar',wrong:'Salah',saved:'Jawaban tersimpan',new:'Percakapan baru',hist:'Riwayat percakapan',empty:'Belum ada percakapan.',del:'Hapus',delAll:'Hapus semua',sure:'Hapus permanen?',set:'Pengaturan',notif:'Notifikasi',theme:'Tampilan',light:'Terang',dark:'Gelap',lang:'Bahasa',train:'Izinkan gambar dan jawabanku dipakai melatih AI',about:'Tentang',privacy:'Privasi',policy:'Ketentuan',faq:'Tanya jawab',err:'Gagal. Coba lagi.',type:'Pakai gambar JPG, PNG, atau WebP.',done:'Jawaban sudah siap',blocked:'Notifikasi tidak diizinkan browser'},
- en:{pick:'Add an image',busy:'Checking your image…',ai:'AI generated',real:'Not AI generated',none:'AI is not installed yet',ask:'What do you think this image is?',right:'Correct',wrong:'Wrong',saved:'Answer saved',new:'New chat',hist:'Chat history',empty:'No chats yet.',del:'Delete',delAll:'Delete all',sure:'Delete permanently?',set:'Settings',notif:'Notifications',theme:'Appearance',light:'Light',dark:'Dark',lang:'Language',train:'Let my images and answers be used to train the AI',about:'About',privacy:'Privacy',policy:'Terms',faq:'FAQ',err:'Something failed. Try again.',type:'Use a JPG, PNG, or WebP image.',done:'Your answer is ready',blocked:'Your browser blocked notifications'}};
+ id:{pick:'Masukkan gambar',busy:'Memeriksa gambar…',ai:'Buatan AI',real:'Bukan buatan AI',none:'AI belum terpasang',ask:'Menurut kamu, gambar ini apa?',right:'Benar',wrong:'Salah',saved:'Jawaban tersimpan',new:'Percakapan baru',hist:'Riwayat percakapan',empty:'Belum ada percakapan.',del:'Hapus',delAll:'Hapus semua',sure:'Hapus percakapan ini?',note:'Gambar dan koreksimu dipakai melatih AI, dan tetap disimpan tanpa identitas walau dihapus.',change:'Ubah',set:'Pengaturan',notif:'Notifikasi',theme:'Tampilan',light:'Terang',dark:'Gelap',lang:'Bahasa',train:'Izinkan gambar dan jawabanku dipakai melatih AI',about:'Tentang',privacy:'Privasi',policy:'Ketentuan',faq:'Tanya jawab',err:'Gagal. Coba lagi.',type:'Pakai gambar JPG, PNG, atau WebP.',done:'Jawaban sudah siap',blocked:'Notifikasi tidak diizinkan browser'},
+ en:{pick:'Add an image',busy:'Checking your image…',ai:'AI generated',real:'Not AI generated',none:'AI is not installed yet',ask:'What do you think this image is?',right:'Correct',wrong:'Wrong',saved:'Answer saved',new:'New chat',hist:'Chat history',empty:'No chats yet.',del:'Delete',delAll:'Delete all',sure:'Delete this chat?',note:'Your images and corrections train the AI and are kept without identity even if you delete them.',change:'Change',set:'Settings',notif:'Notifications',theme:'Appearance',light:'Light',dark:'Dark',lang:'Language',train:'Let my images and answers be used to train the AI',about:'About',privacy:'Privacy',policy:'Terms',faq:'FAQ',err:'Something failed. Try again.',type:'Use a JPG, PNG, or WebP image.',done:'Your answer is ready',blocked:'Your browser blocked notifications'}};
 const PAGES = {
  about:{id:[['Tentang ouwds','ouwds memeriksa apakah sebuah gambar buatan AI atau bukan. Dibuat oleh Misyi.'],['Hak cipta','© 2026 Faqih Musyaffa (Misyi). Lisensi Apache 2.0.']],en:[['About ouwds','ouwds checks whether an image is AI generated. Made by Misyi.'],['Copyright','© 2026 Faqih Musyaffa (Misyi). Apache License 2.0.']]},
- privacy:{id:[['Yang disimpan','Gambar yang kamu unggah, nama file, jawaban, koreksimu, dan ID acak di browser ini.'],['Pelatihan AI','Gambar dan koreksi hanya dipakai melatih model jika kamu mengaktifkan izinnya di Pengaturan sebelum mengunggah.'],['Menghapus','Hapus percakapan untuk menghapus gambar dan datanya dari database. Model yang sudah terlanjur dilatih tidak bisa ditarik kembali.']],en:[['What we store','Images you upload, file names, answers, your corrections, and a random ID in this browser.'],['AI training','Images and corrections are used for training only if you turned permission on in Settings before uploading.'],['Deleting','Deleting a chat removes its image and data from our database. It cannot be removed from a model already trained.']]},
+ privacy:{id:[['Yang disimpan','Gambar yang kamu unggah, nama file, jawaban, koreksimu, dan ID acak di browser ini.'],['Pelatihan AI','Izin pelatihan aktif secara bawaan. Kamu bisa mematikannya di Pengaturan sebelum mengunggah.'],['Menghapus','Jika izin aktif, menghapus percakapan hanya menghilangkannya dari riwayatmu; gambar dan koreksi tetap disimpan tanpa identitas untuk pelatihan. Matikan izin lalu hapus percakapan untuk menghapusnya dari database. Yang sudah dihapus saat izin aktif tidak bisa ditarik lagi.']],en:[['What we store','Images you upload, file names, answers, your corrections, and a random ID in this browser.'],['AI training','Training permission is on by default. You can turn it off in Settings before uploading.'],['Deleting','While permission is on, deleting a chat only removes it from your history; the image and correction are kept without identity for training. Turn permission off, then delete, to remove them from the database. Items deleted while it was on cannot be withdrawn.']]},
  policy:{id:[['Ketentuan','Unggah hanya gambar yang boleh kamu bagikan. Jangan unggah konten ilegal atau data pribadi orang lain.'],['Batasan','Jawaban ouwds bisa salah. Jangan jadikan satu-satunya bukti.']],en:[['Terms','Only upload images you may share. No illegal content or other people’s private data.'],['Limits','ouwds can be wrong. Do not treat its answer as proof.']]},
  faq:{id:[['Apakah selalu benar?','Tidak. Kalau salah, tekan tombol Salah.'],['Wajib menekan Benar?','Tidak, itu opsional.'],['Format apa?','JPG, PNG, atau WebP.']],en:[['Is it always right?','No. If it is wrong, press Wrong.'],['Must I press Correct?','No, it is optional.'],['Which formats?','JPG, PNG, or WebP.']]}};
 let lang = ls.lang || 'id'; const t = k => T[lang][k];
@@ -15,7 +16,7 @@ const chrome_ = p => { const u='https://ouwds.my.id/'+(p||''); document.querySel
 let installer; addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer=e; if(location.pathname==='/settings') render(); });
 addEventListener('appinstalled', () => { installer=null; if(location.pathname==='/settings') render(); });
 const toast = m => { const e=$('#toast'); e.textContent=m; e.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>e.classList.remove('on'),2500); };
-const api = async (q='', o={}) => { const r = await fetch('/api/chats'+q, {...o, headers:{'x-uid':uid,...o.headers}}); if(!r.ok) throw r.status; return r.json(); };
+const api = async (q='', o={}) => { const r = await fetch('/api/chats'+q, {...o, headers:{'x-uid':uid,'x-train':allow()?'1':'0',...o.headers}}); if(!r.ok) throw r.status; return r.json(); };
 const go = p => { history.pushState(0,'',p); render(); };
 const title = c => c.label || c.verdict ? t(c.label || c.verdict) + ' · ' + c.name : c.name;
 
@@ -37,7 +38,7 @@ async function upload(file) {
   if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return toast(t('type'));
   const d = $('.drop'); d.classList.add('busy'); d.querySelector('span').textContent = t('busy');
   try {
-    const r = await api('', {method:'POST', body:await shrink(file), headers:{'content-type':'application/octet-stream','x-name':encodeURIComponent(file.name),'x-train':ls.train==='1'?'1':'0'}});
+    const r = await api('', {method:'POST', body:await shrink(file), headers:{'content-type':'application/octet-stream','x-name':encodeURIComponent(file.name)}});
     if (document.hidden && ls.notif==='1' && window.Notification?.permission==='granted')
       navigator.serviceWorker.ready.then(s=>s.showNotification('ouwds',{body:t('done'),icon:'/icon.png'}));
     go('/chat/'+r.id);
@@ -60,7 +61,7 @@ function render() {
   const app = $('#app'), [, page, id] = location.pathname.split('/');
   chrome_(page);
   if (!page) {
-    app.innerHTML = `<label class="drop"><div class="orb"><img class="logo" src="/logo.png" alt="ouwds"></div><span class="btn fill">${t('pick')}</span><input id="file" type="file" accept="image/jpeg,image/png,image/webp" hidden></label>`;
+    app.innerHTML = `<label class="drop"><div class="orb"><img class="logo" src="/logo.png" alt="ouwds"></div><span class="btn fill">${t('pick')}</span><input id="file" type="file" accept="image/jpeg,image/png,image/webp" hidden></label>` + (allow()?`<p class="mut">${t('note')} <a href="/settings"><u>${t('change')}</u></a></p>`:'');
     $('#file').onchange = e => upload(e.target.files[0]);
     const d = $('.drop');
     d.ondragover = e => { e.preventDefault(); d.classList.add('over'); };
@@ -69,7 +70,7 @@ function render() {
   } else if (page==='chat' && id) chat(id);
   else if (page==='history') { app.innerHTML = `<h1>${t('hist')}</h1><div class="list"></div>`; list(app.querySelector('.list')); }
   else if (page==='settings') {
-    const box = k => `<label class="set">${t(k)}<input type="checkbox" data-set="${k}" ${ls[k]==='1'?'checked':''}></label>`;
+    const box = k => `<label class="set">${t(k)}<input type="checkbox" data-set="${k}" ${(k==='train'?allow():ls[k]==='1')?'checked':''}></label>`;
     const sel = (k, cur, o) => `<label class="set">${t(k)}<select data-set="${k}">${o.map(([v,n])=>`<option value="${v}" ${v===cur?'selected':''}>${n}</option>`).join('')}</select></label>`;
     app.innerHTML = `<h1>${t('set')}</h1>${box('notif')}${sel('theme',ls.theme||'light',[['light',t('light')],['dark',t('dark')]])}${sel('lang',lang,[['id','Indonesia'],['en','English']])}${box('train')}`
       + (installer?`<button class="btn fill" id="install" style="margin:20px 0">${lang==='id'?'Pasang aplikasi':'Install app'}</button>`:'')

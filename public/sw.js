@@ -1,4 +1,4 @@
-const C='ouwds-v2', SHELL=['/','/style.css','/app.js','/logo.png','/icon.png','/manifest.webmanifest'];
+const C='ouwds-v3', SHELL=['/','/style.css','/app.js','/logo.png','/icon.png','/manifest.webmanifest'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n!==C).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);
