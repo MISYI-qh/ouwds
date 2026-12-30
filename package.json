@@ -1,0 +1,2 @@
+{"name":"ouwds","version":"1.0.0","private":true,"license":"Apache-2.0","author":"Faqih Musyaffa (Misyi)","engines":{"node":"22.x"},
+"dependencies":{"@neondatabase/serverless":"1.0.1","mongodb":"6.10.0"}}
