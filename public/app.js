@@ -56,7 +56,7 @@ function render() {
   document.body.classList.remove('open'); theme(); document.documentElement.lang = lang;
   const app = $('#app'), [, page, id] = location.pathname.split('/');
   if (!page) {
-    app.innerHTML = `<label class="drop"><img class="logo" src="/logo.png" alt="ouwds"><span class="btn fill">${t('pick')}</span><input id="file" type="file" accept="image/jpeg,image/png,image/webp" hidden></label>`;
+    app.innerHTML = `<label class="drop"><div class="orb"><img class="logo" src="/logo.png" alt="ouwds"></div><span class="btn fill">${t('pick')}</span><input id="file" type="file" accept="image/jpeg,image/png,image/webp" hidden></label>`;
     $('#file').onchange = e => upload(e.target.files[0]);
     const d = $('.drop');
     d.ondragover = e => { e.preventDefault(); d.classList.add('over'); };
