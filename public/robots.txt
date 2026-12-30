@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /chat/
+Disallow: /history
+Disallow: /settings
+
+Sitemap: https://ouwds.my.id/sitemap.xml

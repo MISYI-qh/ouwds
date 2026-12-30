@@ -11,6 +11,9 @@ const PAGES = {
 let lang = ls.lang || 'id'; const t = k => T[lang][k];
 const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const theme = () => document.documentElement.dataset.theme = ls.theme || 'light';
+const chrome_ = p => { const u='https://ouwds.my.id/'+(p||''); document.querySelector('link[rel=canonical]').href=u; document.title=p&&PAGES[p]?PAGES[p][lang][0][0]+' · ouwds':'ouwds'; document.querySelector('meta[name=theme-color]').content=ls.theme==='dark'?'#0a0a0a':'#fbfbfa'; };
+let installer; addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer=e; if(location.pathname==='/settings') render(); });
+addEventListener('appinstalled', () => { installer=null; if(location.pathname==='/settings') render(); });
 const toast = m => { const e=$('#toast'); e.textContent=m; e.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>e.classList.remove('on'),2500); };
 const api = async (q='', o={}) => { const r = await fetch('/api/chats'+q, {...o, headers:{'x-uid':uid,...o.headers}}); if(!r.ok) throw r.status; return r.json(); };
 const go = p => { history.pushState(0,'',p); render(); };
@@ -55,6 +58,7 @@ async function chat(id) {
 function render() {
   document.body.classList.remove('open'); theme(); document.documentElement.lang = lang;
   const app = $('#app'), [, page, id] = location.pathname.split('/');
+  chrome_(page);
   if (!page) {
     app.innerHTML = `<label class="drop"><div class="orb"><img class="logo" src="/logo.png" alt="ouwds"></div><span class="btn fill">${t('pick')}</span><input id="file" type="file" accept="image/jpeg,image/png,image/webp" hidden></label>`;
     $('#file').onchange = e => upload(e.target.files[0]);
@@ -68,6 +72,7 @@ function render() {
     const box = k => `<label class="set">${t(k)}<input type="checkbox" data-set="${k}" ${ls[k]==='1'?'checked':''}></label>`;
     const sel = (k, cur, o) => `<label class="set">${t(k)}<select data-set="${k}">${o.map(([v,n])=>`<option value="${v}" ${v===cur?'selected':''}>${n}</option>`).join('')}</select></label>`;
     app.innerHTML = `<h1>${t('set')}</h1>${box('notif')}${sel('theme',ls.theme||'light',[['light',t('light')],['dark',t('dark')]])}${sel('lang',lang,[['id','Indonesia'],['en','English']])}${box('train')}`
+      + (installer?`<button class="btn fill" id="install" style="margin:20px 0">${lang==='id'?'Pasang aplikasi':'Install app'}</button>`:'')
       + Object.keys(PAGES).map(p=>`<a class="set" href="/${p}">${t(p)}</a>`).join('');
   } else if (PAGES[page]) app.innerHTML = `<div class="text">${PAGES[page][lang].map(([h,p])=>`<h2>${h}</h2><p>${p}</p>`).join('')}${page==='about'?'<p><a href="https://misyi.my.id" target="_blank" rel="noopener"><u>misyi.my.id</u></a></p>':''}</div>`;
   else go('/');
@@ -80,6 +85,7 @@ document.addEventListener('click', async e => {
     $('#side').innerHTML = `<div class="row"><a class="btn fill" href="/">${t('new')}</a></div><h2><a href="/history">${t('hist')}</a></h2><div class="list"></div>`;
     return list($('#side .list'));
   }
+  if (e.target.id==='install' && installer) { await installer.prompt(); installer=null; return render(); }
   if (e.target.id==='shade') return document.body.classList.remove('open');
   if (!el) return;
   try {
