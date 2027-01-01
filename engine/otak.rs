@@ -74,7 +74,7 @@ fn lihat(m: &Model, img: &DynamicImage) -> (Vec<f32>, f32, usize, bool) {
     let semua = petak.len();
     let (mut total, mut n) = (0.0, 0);
     for (x, y) in petak {
-        if mulai.elapsed().as_secs() >= 50 { break; }
+        if mulai.elapsed().as_secs() >= 90 { break; }
         total += m.run(potong(&rgb, x, y).as_raw()).1;
         n += 1;
     }
