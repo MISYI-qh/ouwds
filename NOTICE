@@ -1,3 +1,7 @@
 ouwds
-Copyright 2026 Faqih Musyaffa (Misyi)
+Copyright 2027 Faqih Musyaffa (Misyi)
 https://misyi.my.id
+
+Model ouwds (model/ouwds-q4.owd.part*): Vision Transformer L/16, dilatih dari nol.
+Data latih: ComplexDataLab/OpenFake, yang berlisensi CC BY-NC 4.0 (non-komersial).
+https://huggingface.co/datasets/ComplexDataLab/OpenFake

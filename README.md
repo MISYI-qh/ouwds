@@ -12,4 +12,4 @@ Dibuat oleh [Misyi](https://misyi.my.id).
 Apache 2.0. Hak cipta 2026 Faqih Musyaffa (Misyi).
 
 ## Mesin
-Fungsi Rust `api/mesin.rs` menjalankan model `.owd` (bobot CC BY-NC 4.0, data latih OpenFake) dan belajar dari umpan balik.
+Fungsi Rust `api/mesin.rs` menjalankan model `.owd` (bobot Apache 2.0, dilatih dari nol; lihat NOTICE) dan belajar dari umpan balik.
