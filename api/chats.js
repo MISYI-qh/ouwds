@@ -1,6 +1,6 @@
 import { neon } from '@neondatabase/serverless';
 import { MongoClient, Binary } from 'mongodb';
-import { predict } from '../lib/model.js';
+import { predict, learn } from '../lib/model.js';
 
 export const config = { api: { bodyParser: false } };
 let ready, mongo;
@@ -46,7 +46,7 @@ export default async function handler(req, res) {
       const nid = crypto.randomUUID(), train = req.headers['x-train'] === '1';
       let name = 'gambar';
       try { name = decodeURIComponent(req.headers['x-name'] || name).slice(0, 120); } catch {}
-      const out = await predict(buf);
+      const out = await predict(buf, nid);
       await images.insertOne({ _id: nid, uid, mime, data: new Binary(buf) });
       await sql`INSERT INTO chats(id,uid,name,verdict,confidence,train) VALUES(${nid},${uid},${name},${out?.verdict ?? null},${out?.confidence ?? null},${train})`;
       return res.status(201).json({ id: nid });
@@ -61,6 +61,7 @@ export default async function handler(req, res) {
         : !v && ['ai', 'real'].includes(feedback) ? feedback : null;
       if (!label) return res.status(400).json({ error: 'bad feedback' });
       await sql`UPDATE chats SET label=${label}, feedback=${feedback} WHERE id=${id} AND uid=${uid}`;
+      await learn(id, label);
       return res.json({ label, feedback });
     }
     if (req.method === 'DELETE') {
@@ -77,6 +78,7 @@ export default async function handler(req, res) {
       }
       if (drop.length) {
         await images.deleteMany({ _id: { $in: drop }, uid });
+        await sql`DELETE FROM mesin_contoh WHERE id = ANY(${drop}::text[])`.catch(() => {});
         await sql`DELETE FROM chats WHERE id = ANY(${drop}::uuid[]) AND uid=${uid}`;
       }
       return res.json({ ok: true });
