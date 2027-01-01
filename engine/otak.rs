@@ -36,18 +36,55 @@ fn buka(file: &[u8]) -> Result<DynamicImage, String> {
     Ok(img)
 }
 
-/// Potongan 224x224 di tengah; gambar kecil diberi tepi hitam
-fn potong(rgb: &RgbImage) -> RgbImage {
-    let (w, h) = rgb.dimensions();
+/// Potongan 224x224 mulai (x, y); bagian di luar gambar menjadi tepi hitam
+fn potong(rgb: &RgbImage, x: i64, y: i64) -> RgbImage {
     let mut k = RgbImage::new(224, 224);
-    imageops::replace(&mut k, rgb, (224 - w as i64) / 2, (224 - h as i64) / 2);
+    imageops::replace(&mut k, rgb, -x, -y);
     k
+}
+
+fn tengah(rgb: &RgbImage) -> RgbImage {
+    potong(rgb, (rgb.width() as i64 - 224) / 2, (rgb.height() as i64 - 224) / 2)
+}
+
+/// Posisi petak yang menutupi seluruh panjang sisi
+fn posisi(panjang: u32) -> Vec<i64> {
+    let lebih = panjang.saturating_sub(224) as i64;
+    let n = panjang.div_ceil(224).max(1) as i64;
+    if n == 1 { return vec![(panjang as i64 - 224) / 2]; }
+    (0..n).map(|i| lebih * i / (n - 1)).collect()
+}
+
+/// Gambar utuh sekali pandang, lalu petak-petak yang menutupi seluruh gambar.
+/// Embedding memori diambil dari pandangan utuh.
+fn lihat(m: &Model, img: &DynamicImage) -> (Vec<f32>, f32, usize, bool) {
+    let mulai = std::time::Instant::now();
+    let kecil = |sisi: u32| if img.width().max(img.height()) > sisi {
+        img.resize(sisi, sisi, imageops::FilterType::Triangle).to_rgb8()
+    } else {
+        img.to_rgb8()
+    };
+    let (emb, utuh) = m.run(tengah(&kecil(224)).as_raw());
+    if img.width().max(img.height()) <= 224 { return (emb, utuh, 1, true); }
+    let rgb = kecil(672);
+    let (cx, cy) = ((rgb.width() as i64 - 224) / 2, (rgb.height() as i64 - 224) / 2);
+    let mut petak: Vec<(i64, i64)> = posisi(rgb.height()).iter().flat_map(|&y| posisi(rgb.width()).into_iter().map(move |x| (x, y))).collect();
+    // dari tengah ke pinggir, supaya bagian utama selalu terperiksa kalau waktu habis
+    petak.sort_by_key(|&(x, y)| (x - cx).pow(2) + (y - cy).pow(2));
+    let semua = petak.len();
+    let (mut total, mut n) = (0.0, 0);
+    for (x, y) in petak {
+        if mulai.elapsed().as_secs() >= 50 { break; }
+        total += m.run(potong(&rgb, x, y).as_raw()).1;
+        n += 1;
+    }
+    (emb, (utuh + total / n.max(1) as f32) / 2.0, n + 1, n == semua)
 }
 
 pub fn tebak(m: &Model, id: &str, file: &[u8]) -> Result<Value, String> {
     let img = buka(file)?;
     let lap = forensik::periksa(file, &img.to_luma8());
-    let (emb, logit) = m.run(potong(&img.to_rgb8()).as_raw());
+    let (emb, logit, potongan, lengkap) = lihat(m, &img);
     drop(img);
     let x = vec![1.0, logit.clamp(-8.0, 8.0), lap.fitur[0], lap.fitur[1], lap.fitur[2], lap.fitur[3]];
     let mut db = sambung()?;
@@ -62,7 +99,7 @@ pub fn tebak(m: &Model, id: &str, file: &[u8]) -> Result<Value, String> {
         _ => (p >= 0.5, p.max(1.0 - p), "gabungan"),
     };
     db.execute("INSERT INTO mesin_contoh(id,emb,x) VALUES($1,$2,$3) ON CONFLICT (id) DO NOTHING", &[&id, &emb, &x]).map_err(e)?;
-    Ok(json!({ "verdict": if ai { "ai" } else { "real" }, "confidence": yakin, "dari": dari, "temuan": lap.temuan }))
+    Ok(json!({ "verdict": if ai { "ai" } else { "real" }, "confidence": yakin, "dari": dari, "temuan": lap.temuan, "potongan": potongan, "lengkap": lengkap }))
 }
 
 /// Dipakai untuk jawaban benar maupun salah. Satu contoh hanya dihitung sekali per label.

@@ -29,7 +29,7 @@ pub fn periksa(file: &[u8], g: &GrayImage) -> Laporan {
     let px = |x: u32, y: u32| g.get_pixel(x, y)[0] as f32;
     let mut blok = Vec::new();
     let (mut lompat8, mut lompat) = (0f32, 0f32);
-    for by in 0..(h / 32).min(64) { for bx in 0..(w / 32).min(64) {
+    for by in 0..h / 32 { for bx in 0..w / 32 {
         let mut s = 0.0;
         for y in by * 32 + 1..by * 32 + 31 { for x in bx * 32 + 1..bx * 32 + 31 {
             s += (px(x, y) - (px(x - 1, y) + px(x + 1, y) + px(x, y - 1) + px(x, y + 1)) / 4.0).abs();
